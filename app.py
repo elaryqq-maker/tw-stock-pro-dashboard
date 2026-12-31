@@ -349,7 +349,13 @@ CUSTOM_CSS = """
 </style>
 """
 
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+def render_html(html: str) -> None:
+    """Render HTML via st.markdown with leading indentation & blank lines stripped so CommonMark never parses indented tags as code blocks."""
+    cleaned = "\n".join(line.strip() for line in html.splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
+render_html(CUSTOM_CSS)
 
 
 # ---------------------------------------------------------------------------
@@ -896,14 +902,13 @@ with st.sidebar:
 # Header
 # ---------------------------------------------------------------------------
 
-st.markdown(
+render_html(
     """
     <div class="hero-header">
         <div class="hero-title">📈 台股職業交易員量化雷達</div>
         <div class="hero-subtitle">VCP 波動收縮 ・ 強勢回檔 ・ 法人籌碼共振 ｜ 嚴格無未來函數 T+1 回測 & 1% 風控試算</div>
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 
@@ -942,10 +947,7 @@ with st.spinner(f"載入 {len(selected_symbols)} 檔台股行情與三大法人�
             load_errors.append(f"{sym}: {exc}")
 
 if any_chips_offline:
-    st.markdown(
-        '<div class="offline-banner">⚠️ 籌碼資料暫離線，籌碼共振策略已自動降級</div>',
-        unsafe_allow_html=True,
-    )
+    render_html('<div class="offline-banner">⚠️ 籌碼資料暫離線，籌碼共振策略已自動降級</div>')
 
 if load_errors:
     with st.expander(f"部分標的載入失敗 ({len(load_errors)} 檔)", expanded=False):
@@ -978,14 +980,13 @@ if st.session_state.get("selected_strategy") not in enabled_strategy_keys:
 # Section (a): 三大策略績效排行榜 KPI 卡片
 # ---------------------------------------------------------------------------
 
-st.markdown(
+render_html(
     f"""
     <div class="section-header">
         <div class="section-title">🏆 (a) 三大策略績效排行榜</div>
         <span class="section-badge">觀察池 {len(loaded_symbols)} 檔 ・ {data_period}</span>
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 kpi_scope = st.radio(
@@ -1037,7 +1038,7 @@ for idx, row in enumerate(leaderboard_rows, start=1):
     ret_cls = value_color_class(row["total_return"])
     mdd_cls = "val-neg" if row["max_drawdown"] > 0 else ""
 
-    st.markdown(
+    render_html(
         f"""
         <div class="{card_cls}">
             <div class="kpi-header">
@@ -1075,8 +1076,7 @@ for idx, row in enumerate(leaderboard_rows, start=1):
                 </div>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -1084,14 +1084,13 @@ for idx, row in enumerate(leaderboard_rows, start=1):
 # Section (b): 今日觸發訊號雷達清單
 # ---------------------------------------------------------------------------
 
-st.markdown(
-    f"""
+render_html(
+    """
     <div class="section-header">
         <div class="section-title">📡 (b) 今日觸發訊號雷達清單</div>
         <span class="section-badge">依 20 日均成交值排序</span>
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 radar_items: list[dict[str, Any]] = []
@@ -1155,7 +1154,7 @@ if not radar_items:
         fut_badge = '<span class="futures-badge">個股期</span>' if item["has_stock_futures"] else ""
         c1, c2 = st.columns([3.2, 1.3])
         with c1:
-            st.markdown(
+            render_html(
                 f"""
                 <div class="radar-card">
                     <div class="radar-top" style="margin-bottom:0;">
@@ -1167,8 +1166,7 @@ if not radar_items:
                         </span>
                     </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """
             )
         with c2:
             if st.button("檢視圖表", key=f"fallback_btn_{item['symbol']}", use_container_width=True):
@@ -1180,7 +1178,7 @@ else:
         when_label = "今日觸發" if item["is_today"] else f"{item['signal_date'].strftime('%m/%d')} ({item['bars_ago']}日前)"
         card_cls = "radar-card radar-card-active" if item["is_today"] else "radar-card"
 
-        st.markdown(
+        render_html(
             f"""
             <div class="{card_cls}">
                 <div class="radar-top">
@@ -1209,8 +1207,7 @@ else:
                     </div>
                 </div>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
         if st.button(
             f"🔎 檢視 {item['symbol']} {item['name']}（{item['strategy_label']}）K線與部位試算",
@@ -1226,14 +1223,13 @@ else:
 # Section (c): Plotly 互動日 K 線圖
 # ---------------------------------------------------------------------------
 
-st.markdown(
+render_html(
     """
     <div class="section-header">
         <div class="section-title">📊 (c) Plotly 互動日 K 線圖</div>
         <span class="section-badge">自動隱藏休市跳空 ・ 支援觸控拖曳</span>
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 ctrl_c1, ctrl_c2, ctrl_c3 = st.columns([1.4, 1.4, 1.0])
@@ -1296,14 +1292,13 @@ else:
 # Section (d): 單筆 1% 風控部位試算器
 # ---------------------------------------------------------------------------
 
-st.markdown(
+render_html(
     """
     <div class="section-header">
         <div class="section-title">🧮 (d) 單筆 1% 風控部位試算器</div>
         <span class="section-badge">以損定倉 ・ 整張 + 零股精算</span>
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 latest_focus_sig = (
@@ -1395,7 +1390,7 @@ else:
     est_2r_profit = sizing["shares"] * 2.0 * sizing["risk_per_share"]
     stop_dist_pct = (sizing["risk_per_share"] / calc_entry) * 100.0 if calc_entry > 0 else 0.0
 
-    st.markdown(
+    render_html(
         f"""
         <div class="sizer-grid">
             <div class="sizer-card sizer-card-highlight">
@@ -1421,6 +1416,5 @@ else:
                 <div class="sizer-sub">達 2R 預估毛利：+NT$ {est_2r_profit:,.0f}</div>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
